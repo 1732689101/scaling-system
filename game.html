@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>江州市城市治理模拟系统（完整版）</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        /* 样式与之前相同，此处省略以节省长度，实际完整代码中会包含 */
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Roboto,sans-serif; }
+        body { background:#f0f2f5; display:flex; height:100vh; overflow:hidden; }
+        .sidebar { width:240px; background:#1a2a3a; color:#ecf0f1; display:flex; flex-direction:column; flex-shrink:0; box-shadow:2px 0 8px rgba(0,0,0,0.1); z-index:10; }
+        .sidebar .brand { padding:20px; border-bottom:1px solid #2c3e50; font-size:18px; font-weight:bold; display:flex; align-items:center; gap:10px; color:#f1c40f; }
+        .sidebar .brand i { font-size:24px; }
+        .sidebar .nav { flex:1; padding:12px 0; overflow-y:auto; }
+        .sidebar .nav .item { padding:12px 24px; cursor:pointer; display:flex; align-items:center; gap:14px; color:#b0bec5; transition:0.2s; border-left:3px solid transparent; }
+        .sidebar .nav .item:hover { background:#243447; color:#fff; }
+        .sidebar .nav .item.active { background:#243447; color:#fff; border-left-color:#e74c3c; }
+        .sidebar .nav .item i { width:20px; text-align:center; }
+        .main { flex:1; display:flex; flex-direction:column; overflow:hidden; background:#f0f2f5; }
+        .topbar { background:#fff; padding:8px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e8e8e8; height:56px; flex-shrink:0; }
+        .topbar .left { display:flex; align-items:center; gap:16px; }
+        .topbar .time { font-size:14px; font-weight:600; color:#2c3e50; background:#f8f9fa; padding:4px 12px; border-radius:20px; }
+        .topbar .user-info { display:flex; align-items:center; gap:12px; }
+        .topbar .user-info .avatar { width:32px; height:32px; border-radius:50%; background:#c0392b; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; }
+        .topbar .user-info .badge { background:#e74c3c; color:#fff; border-radius:12px; padding:2px 10px; font-size:11px; }
+        .content { flex:1; padding:16px 20px; overflow-y:auto; background:#f0f2f5; }
+        .page { display:none; animation:fadeIn 0.3s; }
+        .page.active { display:block; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+        .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,0.06); margin-bottom:16px; border:1px solid #e8ecf1; }
+        .card-title { font-size:17px; font-weight:600; margin-bottom:12px; color:#1a2a3a; display:flex; align-items:center; gap:8px; }
+        .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+        .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+        .grid-4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:16px; }
+        .stat-card { background:#fff; padding:14px 16px; border-radius:10px; border-left:4px solid #3498db; box-shadow:0 1px 4px rgba(0,0,0,0.04); cursor:pointer; transition:0.2s; }
+        .stat-card:hover { background:#f8f9fa; }
+        .stat-card .label { color:#7f8c8d; font-size:13px; }
+        .stat-card .value { font-size:24px; font-weight:700; color:#2c3e50; margin:2px 0; }
+        .stat-card .trend { font-size:12px; color:#27ae60; }
+        .btn { padding:5px 12px; border:none; border-radius:5px; cursor:pointer; font-size:13px; transition:0.2s; display:inline-flex; align-items:center; gap:5px; }
+        .btn-primary { background:#2c3e50; color:#fff; }
+        .btn-primary:hover { background:#1a2a3a; }
+        .btn-danger { background:#e74c3c; color:#fff; }
+        .btn-success { background:#27ae60; color:#fff; }
+        .btn-warning { background:#f39c12; color:#fff; }
+        .btn-outline { background:transparent; border:1px solid #bdc3c7; }
+        .btn-outline:hover { background:#ecf0f1; }
+        .btn-sm { padding:3px 10px; font-size:12px; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        table th { text-align:left; padding:6px 4px; border-bottom:2px solid #ecf0f1; color:#7f8c8d; font-weight:600; }
+        table td { padding:6px 4px; border-bottom:1px solid #ecf0f1; vertical-align:middle; }
+        table tr:hover { background:#f8f9fa; }
+        .tag { padding:1px 8px; border-radius:20px; font-size:11px; font-weight:500; display:inline-block; }
+        .tag-red { background:#fde8e8; color:#c0392b; }
+        .tag-green { background:#e8f8ed; color:#27ae60; }
+        .tag-blue { background:#e8f0fe; color:#2980b9; }
+        .tag-gray { background:#f0f0f0; color:#7f8c8d; }
+        .tag-gold { background:#fef9e7; color:#b7950b; }
+        .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); z-index:1000; display:none; justify-content:center; align-items:center; }
+        .modal-overlay.show { display:flex; }
+        .modal { background:#fff; border-radius:16px; padding:20px; max-width:900px; width:95%; max-height:80vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+        .modal .close { float:right; background:none; border:none; font-size:24px; cursor:pointer; color:#95a5a6; }
+        .flex { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .flex-between { display:flex; justify-content:space-between; align-items:center; }
+        .mt-16 { margin-top:16px; }
+        .mb-16 { margin-bottom:16px; }
+        .w-full { width:100%; }
+        .check-list { max-height:200px; overflow-y:auto; border:1px solid #ddd; border-radius:6px; padding:6px; }
+        .check-list label { display:block; padding:3px 0; cursor:pointer; }
+        .check-list label:hover { background:#f0f2f5; }
+        .clickable { cursor:pointer; }
+        .clickable:hover { text-decoration:underline; color:#2980b9; }
+        @media (max-width:900px) { .sidebar{width:80px;} .sidebar .brand span, .sidebar .nav .item span{display:none;} .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;} }
+    </style>
+</head>
+<body>
+<!-- 侧边栏 -->
+<div class="sidebar">
+    <div class="brand"><i class="fas fa-landmark"></i><span>江州·治理</span></div>
+    <div class="nav" id="navMenu">
+        <div class="item active" data-page="dashboard"><i class="fas fa-home"></i><span>首页</span></div>
+        <div class="item" data-page="org"><i class="fas fa-sitemap"></i><span>组织架构</span></div>
+        <div class="item" data-page="personnel"><i class="fas fa-users-cog"></i><span>人事管理</span></div>
+        <div class="item" data-page="meetings"><i class="fas fa-gavel"></i><span>会议管理</span></div>
+        <div class="item" data-page="projects"><i class="fas fa-project-diagram"></i><span>项目管理</span></div>
+        <div class="item" data-page="development"><i class="fas fa-chart-line"></i><span>城市发展</span></div>
+        <div class="item" data-page="cabinet"><i class="fas fa-handshake"></i><span>执政班底</span></div>
+        <div class="item" data-page="discipline"><i class="fas fa-balance-scale"></i><span>纪检监察</span></div>
+        <div class="item" data-page="emergency"><i class="fas fa-exclamation-triangle"></i><span>突发事件</span></div>
+        <div class="item" data-page="settings"><i class="fas fa-cog"></i><span>设置</span></div>
+    </div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <div class="left">
+            <i class="fas fa-bars" style="font-size:18px;cursor:pointer;color:#7f8c8d;" onclick="toggleSidebar()"></i>
+            <span class="time" id="clockDisplay">2014-01-01 00:00:00</span>
+            <button class="btn btn-sm btn-outline" onclick="addDays(1)">+1天</button>
+            <button class="btn btn-sm btn-outline" onclick="addDays(7)">+7天</button>
+            <button class="btn btn-sm btn-outline" onclick="addDays(30)">+1月</button>
+        </div>
+        <div class="user-info">
+            <span class="badge" id="userBadge">省委常委·市委书记</span>
+            <span class="title" id="userTitle">林远</span>
+            <div class="avatar" id="userAvatar">林</div>
+        </div>
+    </div>
+    <div class="content" id="appContent"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalContent">
+        <button class="close" onclick="closeModal()">&times;</button>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// 1. 时间系统
+// ============================================================
+let gameTime = new Date(2014, 0, 1, 0, 0, 0);
+
+function formatDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    const hours = String(d.getHours()).padStart(2,'0');
+    const mins = String(d.getMinutes()).padStart(2,'0');
+    const secs = String(d.getSeconds()).padStart(2,'0');
+    return `${year}-${month}-${day} ${hours}:${mins}:${secs}`;
+}
+
+function updateClock() {
+    document.getElementById('clockDisplay').textContent = formatDate(gameTime);
+}
+
+function addDays(n) {
+    gameTime.setDate(gameTime.getDate() + n);
+    updateClock();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+// ============================================================
+// 2. 工具函数
+// ============================================================
+const SURNAMES = ['张','王','李','刘','陈','杨','黄','吴','赵','周','徐','孙','马','朱','胡','林','郭','何','高','郑','罗','梁','谢','韩','唐','曹','许','邓','冯','萧','程','蔡','彭','潘','袁','于','董','余','叶','蒋'];
+const GIVEN = ['伟','强','丽','敏','静','涛','军','勇','杰','倩','鹏','宇','洋','宁','婷','旭','阳','超','明','雪','建','平','辉','刚','毅','俊','洁','琳','芳','玲','华','国','文','武','德','英','秀','荣','兴','盛'];
+function randomName() { return SURNAMES[Math.floor(Math.random()*SURNAMES.length)] + GIVEN[Math.floor(Math.random()*GIVEN.length)]; }
+function random(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+function randomAge() { return random(28, 58); }
+
+// 部门列表
+const ALL_DEPT_NAMES = [
+    '市委办公厅','市委政法委','市纪委','市委宣传部','市委组织部','市委统战部','市直机关工委','市委党校',
+    '市政府办公厅','市机关事务管理局','市发展改革委','市经信局','市教育局','市科技局','市公安局','市民政局',
+    '市司法局','市财政局','市人社局','市规划和自然资源局','市生态环境局','市住建局','市城管委','市交通运输局',
+    '市口岸物流办','市水务局','市农业农村局','市公园城市局','市商务局','市投促局','市文广旅局','市卫健委',
+    '市退役军人局','市应急局','市审计局','市国资委','市市场监管局','市体育局','市统计局','市信访局',
+    '市国动办','市医保局','市城市运行和政务服务办','市残联','市文联','市妇联','市总工会'
+];
+
+// 科室定义
+const DEPT_KECHI = {
+    '市委办公厅': ['秘书处','综合处','信息处','督查室','机要局','保密办','行政处','会议处','文书处'],
+    '市委政法委': ['办公室','综治督导处','基层社会治理处','维稳指导处','法治处','政治安全处','反邪教处','执法监督处','队伍建设处'],
+    '市纪委': ['办公厅','组织部','宣传部','党风政风监督室','案件监督管理室','纪检监察室','审理室','信访室','巡察办'],
+    '市委宣传部': ['办公室','新闻处','文艺处','理论处','外宣办','文明办','出版处','电影处','网络舆情处'],
+    '市委组织部': ['办公室','干部一科','干部二科','人才科','组织科','公务员科','老干部科','干部教育科','干部监督科'],
+    '市委统战部': ['办公室','党派科','民族宗教科','侨务科','非公经济科','港澳台科','知识分子科','政策法规科'],
+    '市直机关工委': ['办公室','组织科','宣传科','纪检科','群工科','妇女科','青年科'],
+    '市委党校': ['办公室','教务处','科研处','学员处','行政处','图书馆','党史党建教研部','经济学教研部','公共管理教研部'],
+    '市政府办公厅': ['秘书处','综合处','信息处','督查室','行政处','法制办','研究室','应急办','会务处'],
+    '市机关事务管理局': ['办公室','资产管理处','后勤保障处','节能处','基建处','食堂管理处'],
+    '市发展改革委': ['办公室','综合规划科','投资科','重大项目科','价格管理科','能源科','区域发展科','产业发展科','社会事业科'],
+    '市经信局': ['办公室','经济运行科','产业规划科','信息化科','中小企业科','节能科','军民融合科'],
+    '市教育局': ['办公室','基础教育科','高等教育科','职业教育科','人事科','发展规划科','安全稳定科','体育卫生科','语言文字科'],
+    '市科技局': ['办公室','科技创新科','高新技术科','成果转化科','人才科','对外合作科','条件平台科'],
+    '市公安局': ['办公室','政治部','治安支队','刑侦支队','交警支队','网安支队','经侦支队','禁毒支队','特警支队'],
+    '市民政局': ['办公室','社会救助科','基层政权科','养老科','区划地名科','社会组织科','儿童福利科','慈善事业科'],
+    '市司法局': ['办公室','普法宣传科','法律援助科','社区矫正科','法治调研科','律师工作科','人民调解科'],
+    '市财政局': ['办公室','预算科','国库科','行政政法科','社保科','经建科','农业科','金融科','监督科'],
+    '市人社局': ['办公室','就业促进科','社保科','人才开发科','劳动关系科','工资福利科','职业能力科','仲裁科'],
+    '市规划和自然资源局': ['办公室','规划管理科','土地利用科','矿产资源科','林业科','地质科','测绘科','不动产登记科'],
+    '市生态环境局': ['办公室','污染防治科','生态保护科','环评科','监测科','执法科','自然保护科'],
+    '市住建局': ['办公室','建筑市场科','质量安全科','城市更新科','住房保障科','村镇科','科技设计科'],
+    '市城管委': ['办公室','市容环卫科','执法监督科','设施管理科','园林绿化科','固废科'],
+    '市交通运输局': ['办公室','公路管理科','运输科','安全监督科','规划科','建设科','养护科','法规科'],
+    '市口岸物流办': ['办公室','口岸管理科','物流发展科','通关协调科','规划科'],
+    '市水务局': ['办公室','水资源科','水利工程科','防汛科','河湖管理科','供排水科','水土保持科'],
+    '市农业农村局': ['办公室','种植业科','畜牧科','乡村振兴科','农产品质量科','农业机械科','农经科','科技教育科'],
+    '市公园城市局': ['办公室','公园管理科','绿化科','规划建设科','资源保护科'],
+    '市商务局': ['办公室','外贸科','内贸科','招商科','会展科','电子商务科','市场秩序科'],
+    '市投促局': ['办公室','投资促进科','项目落地科','政策法规科','综合科'],
+    '市文广旅局': ['办公室','文化艺术科','旅游科','广电科','文物科','非遗科','市场科'],
+    '市卫健委': ['办公室','医政科','疾控科','基层卫生科','妇幼科','中医科','人口监测科','综合监督科'],
+    '市退役军人局': ['办公室','优抚科','安置科','双拥科','军休科'],
+    '市应急局': ['办公室','应急指挥科','安全生产科','防灾减灾科','救援协调科','政策法规科'],
+    '市审计局': ['办公室','财政审计科','投资审计科','经责审计科','法规科','社保审计科'],
+    '市国资委': ['办公室','产权管理科','业绩考核科','企业改革科','党建科'],
+    '市市场监管局': ['办公室','注册登记科','质量监督科','食品监管科','药品监管科','知识产权科','特种设备科','价格监管科'],
+    '市体育局': ['办公室','群众体育科','竞技体育科','体育产业科','体育设施科'],
+    '市统计局': ['办公室','综合统计科','工业统计科','服务业统计科','普查中心','计算中心'],
+    '市信访局': ['办公室','接访科','办信科','督查科','复查复核科'],
+    '市国动办': ['办公室','动员科','人防科','指挥通信科'],
+    '市医保局': ['办公室','医保管理科','基金监管科','医药服务科','待遇保障科'],
+    '市城市运行和政务服务办': ['办公室','政务服务科','数据管理科','督查科','电子政务科'],
+    '市残联': ['办公室','康复科','教就科','维权科','宣文科'],
+    '市文联': ['办公室','组联科','创作科','理论科'],
+    '市妇联': ['办公室','发展科','权益科','家儿科','宣传部'],
+    '市总工会': ['办公室','组织部','权益保障部','劳动和经济工作部','宣传教育部','女职工部']
+};
+const DEFAULT_KECHI = ['办公室','综合科','业务一科','业务二科','人事科','财务科','信息科','法规科','督查科'];
+
+const ALL_DIST_NAMES = ['凤瑶区','琴台区','桃仙区','汉江区','华阳区','红旗区','南山区','浦阳区','九明区','井喆县','龙门县','罗山县'];
+const DIST_POSITIONS = ['文化文旅融合区','政务配套核心','城郊融合枢纽','老城经济核心','中央商务核心区','科教体育高地','生态文旅核心','数字经济核心区','高端制造基地','特色农业文旅县','县域经济龙头','生态安全屏障'];
+const DIST_DETAIL = {
+    '凤瑶区': { 重点:'文化旅游、文创产业', 特色:'历史文化街区、非遗传承', 短板:'交通基础设施滞后' },
+    '琴台区': { 重点:'政务服务、现代服务业', 特色:'行政中心、低碳宜居', 短板:'产业集聚度不高' },
+    '桃仙区': { 重点:'都市农业、生态旅游', 特色:'城郊融合、现代农业示范', 短板:'工业基础薄弱' },
+    '汉江区': { 重点:'商贸流通、城市更新', 特色:'老城经济核心、商业繁华', 短板:'空间发展受限' },
+    '华阳区': { 重点:'金融总部、楼宇经济', 特色:'中央商务区、高端金融', 短板:'居住配套不足' },
+    '红旗区': { 重点:'科教体育、文化创意', 特色:'高校聚集、体育赛事', 短板:'科技成果转化不足' },
+    '南山区': { 重点:'生态文旅、康养度假', 特色:'山水生态、全域旅游', 短板:'交通可达性差' },
+    '浦阳区': { 重点:'数字经济、科技创新', 特色:'省级科创中心、人工智能', 短板:'人才引进困难' },
+    '九明区': { 重点:'高端制造、实体经济', 特色:'制造基地、交通枢纽', 短板:'环境污染压力大' },
+    '井喆县': { 重点:'特色农业、乡村振兴', 特色:'农产品品牌、乡村旅游', 短板:'基础设施薄弱' },
+    '龙门县': { 重点:'产业承接、县域经济', 特色:'主城产业外溢、工业集聚', 短板:'公共服务水平低' },
+    '罗山县': { 重点:'生态保护、绿色发展', 特色:'生态屏障、低碳示范区', 短板:'经济总量小' }
+};
+
+// 全局数据
+let appData = {
+    player: null,
+    cadres: [],
+    departments: [],
+    districts: [],
+    projects: [],
+    meetingPending: [],
+    meetingHistory: [],
+    cabinetMembers: [],
+    disciplineCases: [],
+    emergencyEvents: [],
+    cityIndicators: { GDP: 1280, 财政: 320, 就业率: 94.2, 民生指数: 82 },
+    appointmentRecords: []
+};
+
+// 辅助函数
+function getCadre(id) { return appData.cadres.find(c => c.id === id); }
+function getDept(id) { return appData.departments.find(d => d.id === id); }
+function getDist(id) { return appData.districts.find(d => d.id === id); }
+function getProject(id) { return appData.projects.find(p => p.id === id); }
+
+// 创建干部
+function createCadre(id, name, 职务, 职级, 部门Id=null, 区县Id=null, 单位Name='') {
+    const rel = pick(['核心盟友','一般盟友','中立','对立','政敌']);
+    const relVal = { '核心盟友':85, '一般盟友':65, '中立':50, '对立':30, '政敌':15 }[rel];
+    return {
+        id, name, 职务, 职级, 部门Id, 区县Id, 单位Name,
+        年龄: randomAge(),
+        任职年限: random(1,15),
+        政绩: { 经济: random(55,95), 民生: random(55,95), 生态: random(55,95), 稳定: random(55,95) },
+        关系等级: rel,
+        关系值: relVal,
+        忠诚度: random(40,85),
+        能力: { 行政: random(60,90), 经济: random(60,90), 协调: random(60,90) },
+        背景: pick(['无特殊','直系亲属省级领导','岳父省级领导','与市长关系密切','省里有人']),
+        项目负责: [],
+        历史职务: [职务],
+        政治面貌: '中共党员',
+        学历: pick(['本科','硕士','博士']),
+        专业: pick(['经济学','法学','管理学','工学','理学','文学'])
+    };
+}
+
+// 部门称谓函数
+function getDeptTitle(deptName, isZheng) {
+    if (['市委宣传部','市委组织部','市委统战部'].includes(deptName)) {
+        return isZheng ? '常务副部长' : '副部长';
+    }
+    if (['市委政法委','市纪委','市直机关工委'].includes(deptName)) {
+        return isZheng ? '常务副书记' : '副书记';
+    }
+    if (deptName === '市委党校') {
+        return isZheng ? '常务副校长' : '副校长';
+    }
+    if (['市委办公厅','市政府办公厅','市发展改革委','市卫健委','市城管委','市口岸物流办','市国资委','市国动办','市城市运行和政务服务办'].includes(deptName)) {
+        return isZheng ? '主任' : '副主任';
+    }
+    if (['市残联','市文联','市妇联'].includes(deptName)) {
+        return isZheng ? '主席' : '副主席';
+    }
+    if (deptName === '市总工会') {
+        return isZheng ? '常务副主席' : '副主席';
+    }
+    if (deptName.endsWith('局')) {
+        return isZheng ? '局长' : '副局长';
+    }
+    if (deptName.endsWith('委') || deptName.endsWith('办')) {
+        return isZheng ? '主任' : '副主任';
+    }
+    return isZheng ? '主任' : '副主任';
+}
+
+// 区县常委职务
+const DISTRICT_ZHANGWEI_TITLES = [
+    '区委书记','区长','区委副书记','组织部长','宣传部长','纪委书记','政法委书记','统战部长','常务副区长','副区长','区委办主任'
+];
+function getDistrictCadreTitle(distName, index) {
+    let base = DISTRICT_ZHANGWEI_TITLES[index % DISTRICT_ZHANGWEI_TITLES.length];
+    if (distName.includes('县')) {
+        base = base.replace('区委','县委').replace('区长','县长').replace('副区长','副县长');
+    }
+    return base;
+}
+
+// 初始化数据
+function initData() {
+    appData.cadres = [];
+    appData.departments = [];
+    appData.districts = [];
+    appData.projects = [];
+    appData.meetingPending = [];
+    appData.meetingHistory = [];
+    appData.cabinetMembers = [];
+    appData.disciplineCases = [];
+    appData.emergencyEvents = [];
+    appData.appointmentRecords = [];
+
+    // 1. 玩家
+    const player = createCadre('p1', '林远', '市委书记', '副部级');
+    player.关系等级 = '核心盟友'; player.关系值 = 100; player.忠诚度 = 100;
+    appData.player = player;
+    appData.cadres.push(player);
+
+    // 2. 市委常委 (市长职务改为“市委副书记、市长”)
+    const 常委职务 = ['市委副书记、市长','市委副书记','常务副市长','组织部长','宣传部长','纪委书记','政法委书记','统战部长','凤瑶区委书记'];
+    常委职务.forEach((职, i) => {
+        const name = randomName();
+        const c = createCadre('s'+i, name, '市委常委/'+职, '正厅级');
+        if (职 === '市委副书记、市长') { c.关系等级='中立'; c.关系值=50; c.忠诚度=55; }
+        else if (职 === '市委副书记') { c.关系等级='一般盟友'; c.关系值=65; }
+        else { c.关系等级=pick(['一般盟友','中立']); c.关系值=c.关系等级==='一般盟友'?65:50; }
+        appData.cadres.push(c);
+    });
+
+    // 3. 副市长 (5人)
+    for(let i=0; i<5; i++) {
+        const name = randomName();
+        const 职 = i===0 ? '副市长/公安局长' : '副市长';
+        const c = createCadre('v'+i, name, 职, '副厅级');
+        c.关系等级 = pick(['中立','一般盟友']); c.关系值 = c.关系等级==='一般盟友'?65:50;
+        appData.cadres.push(c);
+    }
+
+    // 4. 市人大副主任 (5人)
+    for(let i=0; i<5; i++) {
+        const c = createCadre('rd'+i, randomName(), '市人大常委会副主任', '正厅级');
+        c.关系等级='中立'; c.关系值=40;
+        appData.cadres.push(c);
+    }
+    // 5. 市政协副主席 (5人)
+    for(let i=0; i<5; i++) {
+        const c = createCadre('pp'+i, randomName(), '市政协副主席', '正厅级');
+        c.关系等级='中立'; c.关系值=40;
+        appData.cadres.push(c);
+    }
+
+    // 6. 所有市级部门
+    ALL_DEPT_NAMES.forEach((name, idx) => {
+        const id = 'd'+idx;
+        const 职级 = idx < 15 ? '正厅级' : '副厅级';
+        const zhengTitle = getDeptTitle(name, true);
+        const fuTitle = getDeptTitle(name, false);
+        const zheng = createCadre('d'+idx+'z', randomName(), name+zhengTitle, 职级, id, null, name);
+        const fuNum = random(3,5);
+        const fuList = [];
+        for(let i=0; i<fuNum; i++) {
+            const f = createCadre('d'+idx+'f'+i, randomName(), name+fuTitle, '副厅级', id, null, name);
+            f.关系等级 = pick(['中立','一般盟友']); f.关系值 = f.关系等级==='一般盟友'?65:50;
+            fuList.push(f);
+            appData.cadres.push(f);
+        }
+        const kechiPool = DEPT_KECHI[name] || DEFAULT_KECHI;
+        const keNum = Math.max(9, kechiPool.length);
+        const kechi = [];
+        for(let i=0; i<keNum; i++) {
+            const kName = kechiPool[i % kechiPool.length] + (i>=kechiPool.length ? (i+1) : '');
+            const kezhang = createCadre('dk'+idx+'_'+i, randomName(), kName+'科长', '正科级', id, null, name);
+            kezhang.关系等级='中立'; kezhang.关系值=45;
+            appData.cadres.push(kezhang);
+            kechi.push({ 
+                name: kName, 
+                科长: kezhang.name, 
+                科长Id: kezhang.id,
+                职能: pick(['负责综合协调','负责政策研究','负责督查督办','负责信息化建设','负责人事管理','负责财务管理','负责后勤保障','负责业务指导','负责对外联络','负责制度建设'])
+            });
+        }
+        appData.departments.push({
+            id, name,
+            领导: [zheng, ...fuList],
+            科室: kechi
+        });
+        zheng.关系等级 = pick(['中立','一般盟友']); zheng.关系值 = zheng.关系等级==='一般盟友'?65:50;
+        appData.cadres.push(zheng);
+    });
+
+    // 7. 区县
+    ALL_DIST_NAMES.forEach((name, idx) => {
+        const id = 'dist'+idx;
+        const 职级 = idx < 9 ? '副厅级' : '正处级';
+        const 书记 = createCadre('dist'+idx+'s', randomName(), name+'区委书记', 职级, null, id, name);
+        const 区长 = createCadre('dist'+idx+'z', randomName(), name+'区长/县长', 职级, null, id, name);
+        const fuzhi = [];
+        const total = random(9,11);
+        for(let i=0; i<total; i++) {
+            const title = getDistrictCadreTitle(name, i);
+            const f = createCadre('dist'+idx+'f'+i, randomName(), title, '正处级', null, id, name);
+            f.关系等级='中立'; f.关系值=45;
+            fuzhi.push(f);
+            appData.cadres.push(f);
+        }
+        const jiedao = [];
+        const jdTypes = ['街道办','镇','乡'];
+        for(let i=0; i<random(5,8); i++) {
+            const jdName = pick(jdTypes)+i;
+            const zhuren = createCadre('jd'+idx+'_'+i, randomName(), jdName+'主任/镇长', '正科级', null, id, name);
+            zhuren.关系等级='中立'; zhuren.关系值=40;
+            appData.cadres.push(zhuren);
+            jiedao.push({ name: jdName, 负责人: zhuren.name, 负责人Id: zhuren.id });
+        }
+        appData.districts.push({
+            id, name, 定位: DIST_POSITIONS[idx],
+            发展重点: DIST_DETAIL[name]?.重点 || '',
+            发展特色: DIST_DETAIL[name]?.特色 || '',
+            发展短板: DIST_DETAIL[name]?.短板 || '',
+            领导: [书记, 区长, ...fuzhi],
+            街道: jiedao
+        });
+        [书记, 区长].forEach(c => {
+            c.关系等级 = pick(['中立','一般盟友']); c.关系值 = c.关系等级==='一般盟友'?65:50;
+            appData.cadres.push(c);
+        });
+    });
+
+    // 8. 项目
+    const projNames = [
+        '华阳CBD二期','浦阳数字经济产业园','汉江老城更新','九明智能制造基地','南山生态文旅带','凤瑶文创园',
+        '琴台政务服务中心','桃仙现代农业园','红旗体育中心','龙门产业转移园','井喆乡村振兴示范','罗山生态保护区',
+        '智慧交通系统','城市大脑建设','江州港扩建','高速铁路连接线','新能源产业园区','科技孵化器','人才公寓','污水处理厂'
+    ];
+    projNames.forEach((name, i) => {
+        const dist = appData.districts[i % appData.districts.length];
+        const statuses = ['进行中','已完工','停滞'];
+        appData.projects.push({
+            id: 'proj'+i,
+            name,
+            类型: pick(['基建','产业','民生','生态']),
+            区县: dist.name,
+            区县Id: dist.id,
+            投资: random(10,200)+'亿',
+            进度: random(10,90),
+            负责人Ids: [],
+            状态: pick(statuses),
+            开工时间: `2014-${random(1,6)}-${random(1,28)}`,
+            发展问题: pick(['资金短缺','征地拆迁难','技术瓶颈','环保压力','市场变化','施工难度大']),
+            分管领导: null
+        });
+    });
+
+    // 9. 班底
+    const core = appData.cadres.filter(c => c.关系等级 === '核心盟友' || c.关系等级 === '一般盟友').slice(0,6);
+    appData.cabinetMembers = [appData.player.id, ...core.map(c => c.id)];
+
+    // 10. 待审议
+    const firstItem = {
+        id: 'm'+Date.now(),
+        type: '人事任免',
+        desc: '拟任 张伟 为 市发展改革委 副主任',
+        cadreId: appData.cadres[10]?.id || '',
+        targetDeptId: 'd10',
+        targetPosition: '副主任',
+        status: '待审议',
+        proposer: appData.player.name,
+        time: formatDate(gameTime)
+    };
+    appData.meetingPending.push(firstItem);
+
+    // 11. 突发事件
+    appData.emergencyEvents.push({
+        id: 'e1',
+        title: '华阳区建筑工地坍塌事故',
+        description: '华阳区一在建工地发生脚手架坍塌，造成3人受伤，1人失踪。',
+        status: '待处理',
+        level: '重大',
+        time: formatDate(gameTime),
+        progress: '未开始',
+        handler: '',
+        result: ''
+    });
+    appData.emergencyEvents.push({
+        id: 'e2',
+        title: '九明区企业违规排放',
+        description: '九明区某化工厂夜间偷排废水，被群众举报，环保部门已取样检测。',
+        status: '处理中',
+        level: '较大',
+        time: formatDate(gameTime),
+        progress: '环保局已介入调查',
+        handler: '市生态环境局',
+        result: ''
+    });
+
+    // 12. 纪委案件
+    appData.disciplineCases.push({
+        id: 'c1',
+        title: '关于市住建局副局长李强违纪线索',
+        description: '群众反映李强在项目审批中收受好处，为其亲属企业提供便利。',
+        statement: '经初步核实，李强在2013年至2014年间，利用职务之便，违规为某房地产企业提供便利，并收受礼品礼金。',
+        status: '初步核实',
+        time: formatDate(gameTime),
+        handler: '市纪委',
+        result: ''
+    });
+}
+
+initData();
+
+// ============================================================
+// 3. 核心交互函数
+// ============================================================
+
+// 人事任免调整
+function openCadreAdjustModal() {
+    const allCadres = appData.cadres.filter(c => c.id !== appData.player.id);
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>人事任免调整</h2>
+        <div style="margin:10px 0;">
+            <label>选择需要调整的干部：</label>
+            <select id="adjustCadre" class="btn btn-outline w-full">
+                ${allCadres.map(c => `<option value="${c.id}">${c.name} (${c.职务}) - ${c.单位Name || '市级'}</option>`).join('')}
+            </select>
+        </div>
+        <div style="margin:10px 0;">
+            <label>操作类型：</label>
+            <select id="adjustType" class="btn btn-outline w-full">
+                <option value="提拔">提拔</option>
+                <option value="平调">平调</option>
+                <option value="退居二线">退居二线</option>
+            </select>
+        </div>
+        <div style="margin:10px 0;">
+            <label>拟任职务（或单位）：</label>
+            <input id="adjustTarget" class="btn btn-outline w-full" placeholder="例如：市财政局 副局长">
+        </div>
+        <div style="margin:10px 0;">
+            <label>原职务同志安排：</label>
+            <input id="adjustReplace" class="btn btn-outline w-full" placeholder="如：平调至市发改委 副主任">
+        </div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="submitAdjustment()">提交任免方案</button>
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function submitAdjustment() {
+    const cadreId = document.getElementById('adjustCadre').value;
+    const type = document.getElementById('adjustType').value;
+    const target = document.getElementById('adjustTarget').value.trim();
+    const replace = document.getElementById('adjustReplace').value.trim();
+    if (!target) return alert('请填写拟任职务');
+    const cadre = getCadre(cadreId);
+    if (!cadre) return alert('干部不存在');
+    const item = {
+        id: 'm'+Date.now(),
+        type: '人事任免',
+        desc: `${type} ${cadre.name} (${cadre.职务}) 至 ${target}，原职务同志安排：${replace || '另行安排'}`,
+        cadreId, target, replace, operation: type,
+        status: '待审议',
+        proposer: appData.player.name,
+        time: formatDate(gameTime)
+    };
+    appData.meetingPending.push(item);
+    alert('✅ 任免方案已提交，将进入会议审议流程。');
+    closeModal();
+    renderCurrentPage();
+}
+
+// 召开会议
+function openMeetingModal() {
+    const allCadres = appData.cadres.filter(c => c.id !== appData.player.id);
+    const allDepts = appData.departments;
+    const allDists = appData.districts;
+    const pendingOptions = appData.meetingPending.map(m => 
+        `<label><input type="checkbox" class="meeting-pending-item" value="${m.id}"> ${m.desc}</label>`
+    ).join('');
+    const meetingTypes = [
+        '市委常委会','市委常委扩大会议','全市政法工作会议','全市经济工作会议','全市农村工作会议',
+        '全市组织工作会议','全市宣传思想工作会议','全市统战工作会议','全市纪检监察工作会议',
+        '全市安全生产工作会议','全市信访维稳工作会议','全市深化改革领导小组会议','全市城市规划委员会会议',
+        '全市生态环境保护大会','全市脱贫攻坚领导小组会议','全市科技创新大会',
+        '全市教育工作会议','全市卫生与健康大会','全市体育工作会议'
+    ];
+    let typeOptions = meetingTypes.map(t => `<option value="${t}">${t}</option>`).join('');
+    typeOptions += `<option value="自定义">自定义</option>`;
+
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>召开会议</h2>
+        <div style="margin:10px 0;">
+            <label>会议类型：</label>
+            <select id="meetingType" class="btn btn-outline w-full">${typeOptions}</select>
+            <div style="margin-top:4px;"><input id="customType" class="btn btn-outline" placeholder="自定义会议类型" style="width:100%;"></div>
+        </div>
+        <div style="margin:10px 0;">
+            <label>会议议题：</label>
+            <input id="meetingTopic" class="btn btn-outline w-full" placeholder="请输入会议议题">
+        </div>
+        <div style="margin:10px 0;">
+            <label>会议时间：</label>
+            <input id="meetingTime" class="btn btn-outline w-full" value="${formatDate(gameTime)}" readonly>
+            <span style="font-size:12px;color:#7f8c8d;">默认当前时间，会议时长2小时</span>
+        </div>
+        <div style="margin:10px 0;">
+            <label>选择待审议事项（可多选，也可手动输入新事项）：</label>
+            <div class="check-list">${pendingOptions || '<span style="color:#999;">暂无待审议事项</span>'}</div>
+            <textarea id="manualItems" class="btn btn-outline w-full" rows="2" placeholder="手动输入事项，每行一个"></textarea>
+        </div>
+        <div style="margin:10px 0;">
+            <label>选择参会人员：</label>
+            <div class="check-list">
+                ${allCadres.map(c => `<label><input type="checkbox" class="meeting-cadre" value="${c.id}" ${c.关系等级==='核心盟友'?'checked':''}> ${c.name} (${c.职务})</label>`).join('')}
+            </div>
+        </div>
+        <div style="margin:10px 0;">
+            <label>列席单位：</label>
+            <div class="check-list">
+                ${allDepts.map(d => `<label><input type="checkbox" class="meeting-dept" value="${d.id}"> ${d.name}</label>`).join('')}
+                ${allDists.map(d => `<label><input type="checkbox" class="meeting-dist" value="${d.id}"> ${d.name}</label>`).join('')}
+            </div>
+        </div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="holdCustomMeeting()">召开会议</button>
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function holdCustomMeeting() {
+    const typeSel = document.getElementById('meetingType');
+    let type = typeSel.value;
+    if (type === '自定义') {
+        type = document.getElementById('customType').value.trim() || '未命名会议';
+    }
+    const topic = document.getElementById('meetingTopic').value || '未命名议题';
+    const pendingIds = Array.from(document.querySelectorAll('.meeting-pending-item:checked')).map(el => el.value);
+    const manual = document.getElementById('manualItems').value.split('\n').filter(s => s.trim());
+    const allItems = [...pendingIds, ...manual];
+    if (allItems.length === 0) return alert('请至少添加一个审议事项');
+    const cadreIds = Array.from(document.querySelectorAll('.meeting-cadre:checked')).map(el => el.value);
+    const deptIds = Array.from(document.querySelectorAll('.meeting-dept:checked')).map(el => el.value);
+    const distIds = Array.from(document.querySelectorAll('.meeting-dist:checked')).map(el => el.value);
+    if (cadreIds.length === 0) return alert('请至少选择一名参会人员');
+
+    const participants = cadreIds.map(id => getCadre(id)).filter(Boolean);
+    const 列席单位 = [...deptIds.map(id => getDept(id)?.name).filter(Boolean), ...distIds.map(id => getDist(id)?.name).filter(Boolean)];
+
+    const results = participants.map(c => {
+        const prob = (c.关系值/100)*0.6 + (c.忠诚度/100)*0.4;
+        const rand = Math.random();
+        let vote;
+        if (rand < prob * 0.8) vote = '赞成';
+        else if (rand < prob * 0.8 + 0.15) vote = '弃权';
+        else vote = '反对';
+        return { name: c.name, 职务: c.职务, vote };
+    });
+    const yes = results.filter(r => r.vote === '赞成').length;
+    const no = results.filter(r => r.vote === '反对').length;
+    const abstain = results.filter(r => r.vote === '弃权').length;
+    const passed = yes > no;
+
+    if (passed) {
+        const pendingToRemove = [];
+        appData.meetingPending.forEach(m => {
+            if (allItems.includes(m.id)) {
+                const cadre = getCadre(m.cadreId);
+                if (cadre && m.target) {
+                    cadre.职务 = m.target;
+                    cadre.历史职务.push(m.target);
+                    appData.appointmentRecords.push({
+                        time: formatDate(gameTime),
+                        name: cadre.name,
+                        from: m.desc.split('至')[0] || '',
+                        to: m.target,
+                        proposer: m.proposer,
+                        type: m.operation || '调整'
+                    });
+                }
+                pendingToRemove.push(m.id);
+            }
+        });
+        appData.meetingPending = appData.meetingPending.filter(m => !pendingToRemove.includes(m.id));
+    }
+
+    appData.meetingHistory.push({
+        time: formatDate(gameTime),
+        type: type,
+        topic: topic,
+        items: allItems,
+        participants: participants.map(c => c.name).join('、'),
+        列席单位: 列席单位.join('、') || '无',
+        result: passed ? '通过' : '否决',
+        votes: results,
+        duration: '2小时'
+    });
+
+    alert(`✅ 会议结束！\n类型：${type}\n议题：${topic}\n赞成 ${yes}，反对 ${no}，弃权 ${abstain}\n结果：${passed ? '通过' : '否决'}`);
+    closeModal();
+    renderCurrentPage();
+}
+
+// 查看干部详情
+function showCadreDetail(cadreId) {
+    const c = getCadre(cadreId);
+    if (!c) return;
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>${c.name} - 干部档案</h2>
+        <div class="grid-2">
+            <div><strong>职务：</strong>${c.职务}</div>
+            <div><strong>职级：</strong>${c.职级}</div>
+            <div><strong>年龄：</strong>${c.年龄}岁</div>
+            <div><strong>单位：</strong>${c.单位Name || (c.区县Id ? getDist(c.区县Id)?.name : '市级')}</div>
+            <div><strong>政治面貌：</strong>${c.政治面貌}</div>
+            <div><strong>学历：</strong>${c.学历} (${c.专业})</div>
+            <div><strong>任职年限：</strong>${c.任职年限}年</div>
+            <div><strong>关系等级：</strong>${c.关系等级} (${c.关系值})</div>
+        </div>
+        <div><strong>政绩：</strong>经济 ${c.政绩.经济}，民生 ${c.政绩.民生}，生态 ${c.政绩.生态}，稳定 ${c.政绩.稳定}</div>
+        <div><strong>能力：</strong>行政 ${c.能力.行政}，经济 ${c.能力.经济}，协调 ${c.能力.协调}</div>
+        <div><strong>忠诚度：</strong>${c.忠诚度}</div>
+        <div><strong>背景：</strong>${c.背景}</div>
+        <div><strong>历史职务：</strong>${c.历史职务.join(' → ')}</div>
+        <button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+// 显示部门详情
+function showDeptDetail(deptId) {
+    const d = getDept(deptId);
+    if (!d) return;
+    const modal = document.getElementById('modalBody');
+    let html = `<h2>${d.name} - 部门详情</h2>`;
+    html += `<h4>领导班子</h4><div style="display:flex;flex-wrap:wrap;gap:8px;">`;
+    d.领导.forEach(l => {
+        html += `<span class="tag tag-blue clickable" onclick="showCadreDetail('${l.id}')">${l.name} (${l.职务})</span>`;
+    });
+    html += `</div><h4 style="margin-top:12px;">内设科室 (${d.科室.length}个)</h4>`;
+    d.科室.forEach(k => {
+        html += `<div style="border-bottom:1px solid #ecf0f1;padding:6px 0;">
+            <strong>${k.name}</strong> - 科长：<span class="clickable" onclick="showCadreDetail('${k.科长Id}')">${k.科长}</span>
+            <div style="font-size:12px;color:#7f8c8d;">职能：${k.职能 || '综合协调'}</div>
+        </div>`;
+    });
+    html += `<button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>`;
+    modal.innerHTML = html;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+// 显示区县详情
+function showDistrictDetail(distId) {
+    const d = getDist(distId);
+    if (!d) return;
+    const modal = document.getElementById('modalBody');
+    let html = `<h2>${d.name} - 发展详情</h2>`;
+    html += `<div><strong>定位：</strong>${d.定位}</div>`;
+    html += `<div><strong>发展重点：</strong>${d.发展重点}</div>`;
+    html += `<div><strong>发展特色：</strong>${d.发展特色}</div>`;
+    html += `<div><strong>发展短板：</strong>${d.发展短板}</div>`;
+    html += `<h4>领导班子</h4><div style="display:flex;flex-wrap:wrap;gap:8px;">`;
+    d.领导.forEach(l => {
+        html += `<span class="tag tag-blue clickable" onclick="showCadreDetail('${l.id}')">${l.name} (${l.职务})</span>`;
+    });
+    html += `</div><h4>街道/镇</h4><div>`;
+    d.街道.forEach(j => {
+        html += `<div>${j.name} - 负责人：<span class="clickable" onclick="showCadreDetail('${j.负责人Id}')">${j.负责人}</span></div>`;
+    });
+    html += `</div><button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>`;
+    modal.innerHTML = html;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+// 项目详情
+function showProjectDetail(pid) {
+    const p = getProject(pid);
+    if(!p) return;
+    const allCadres = appData.cadres;
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>${p.name} - 项目详情</h2>
+        <div class="grid-2">
+            <div><strong>类型：</strong>${p.类型}</div>
+            <div><strong>区县：</strong>${p.区县}</div>
+            <div><strong>投资：</strong>${p.投资}</div>
+            <div><strong>进度：</strong>${p.进度}%</div>
+            <div><strong>状态：</strong>${p.状态}</div>
+            <div><strong>开工时间：</strong>${p.开工时间 || '未定'}</div>
+            <div><strong>发展问题：</strong>${p.发展问题 || '暂无'}</div>
+            <div><strong>分管领导：</strong>${p.分管领导 ? getCadre(p.分管领导)?.name : '未指定'}</div>
+        </div>
+        <div><strong>负责人：</strong>${p.负责人Ids.map(id => getCadre(id)?.name).join('、') || '未指定'}</div>
+        <hr/>
+        <h4>指定负责人</h4>
+        <div class="check-list">
+            ${allCadres.map(c => `<label><input type="checkbox" class="proj-leader-assign" value="${c.id}" ${p.负责人Ids.includes(c.id)?'checked':''}> ${c.name} (${c.职务})</label>`).join('')}
+        </div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="updateProjectLeaders('${pid}')">更新负责人</button>
+            <button class="btn btn-outline" onclick="closeModal()">关闭</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function updateProjectLeaders(pid) {
+    const ids = Array.from(document.querySelectorAll('.proj-leader-assign:checked')).map(el => el.value);
+    const p = getProject(pid);
+    if(p) {
+        p.负责人Ids = ids;
+        alert('✅ 负责人已更新');
+        closeModal();
+        renderCurrentPage();
+    }
+}
+
+// 新增项目
+function openAddProjectModal() {
+    const modal = document.getElementById('modalBody');
+    const allDists = appData.districts;
+    modal.innerHTML = `
+        <h2>新增项目</h2>
+        <div style="margin:10px 0;"><label>项目名称：</label><input id="projName" class="btn btn-outline w-full"></div>
+        <div style="margin:10px 0;">
+            <label>类型：</label>
+            <select id="projType" class="btn btn-outline">
+                <option value="基建">基建</option><option value="产业">产业</option><option value="民生">民生</option><option value="生态">生态</option>
+            </select>
+        </div>
+        <div style="margin:10px 0;">
+            <label>所属区县：</label>
+            <select id="projDist" class="btn btn-outline">${allDists.map(d => `<option value="${d.id}">${d.name}</option>`).join('')}</select>
+        </div>
+        <div style="margin:10px 0;"><label>投资规模：</label><input id="projInvest" class="btn btn-outline" value="50亿"></div>
+        <div style="margin:10px 0;"><label>开工时间：</label><input id="projStart" class="btn btn-outline" value="${formatDate(gameTime).split(' ')[0]}"></div>
+        <div style="margin:10px 0;"><label>发展问题：</label><input id="projIssue" class="btn btn-outline w-full" placeholder="可能遇到的问题"></div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="addProject()">添加项目</button>
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function addProject() {
+    const name = document.getElementById('projName').value.trim();
+    if (!name) return alert('请输入项目名称');
+    const type = document.getElementById('projType').value;
+    const distId = document.getElementById('projDist').value;
+    const invest = document.getElementById('projInvest').value || '未知';
+    const start = document.getElementById('projStart').value || formatDate(gameTime).split(' ')[0];
+    const issue = document.getElementById('projIssue').value || '暂无';
+    const dist = getDist(distId);
+    if (!dist) return alert('区县不存在');
+    appData.projects.push({
+        id: 'proj'+Date.now(),
+        name, type, 区县: dist.name, 区县Id: distId,
+        投资: invest, 进度: random(10,30), 负责人Ids: [],
+        状态: '进行中', 开工时间: start, 发展问题: issue, 分管领导: null
+    });
+    alert(`✅ 项目 ${name} 已添加`);
+    closeModal();
+    renderCurrentPage();
+}
+
+// 纪检监察
+function openAddCaseModal() {
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>新增纪检监察案件</h2>
+        <div style="margin:10px 0;"><label>案件标题：</label><input id="caseTitle" class="btn btn-outline w-full"></div>
+        <div style="margin:10px 0;"><label>问题陈述：</label><textarea id="caseStatement" class="btn btn-outline w-full" rows="4" placeholder="详细描述问题线索和初步核实情况"></textarea></div>
+        <div style="margin:10px 0;">
+            <label>涉及干部：</label>
+            <select id="caseCadre" class="btn btn-outline w-full">
+                ${appData.cadres.filter(c=>c.id!==appData.player.id).map(c => `<option value="${c.id}">${c.name} (${c.职务})</option>`).join('')}
+            </select>
+        </div>
+        <div style="margin:10px 0;">
+            <label>承办单位：</label>
+            <select id="caseHandler" class="btn btn-outline">
+                <option value="市纪委">市纪委</option><option value="市委巡察办">市委巡察办</option><option value="市监委">市监委</option>
+            </select>
+        </div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="addCase()">提交案件</button>
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function addCase() {
+    const title = document.getElementById('caseTitle').value.trim();
+    if (!title) return alert('请输入案件标题');
+    const statement = document.getElementById('caseStatement').value.trim() || '无详细陈述';
+    const cadreId = document.getElementById('caseCadre').value;
+    const handler = document.getElementById('caseHandler').value;
+    appData.disciplineCases.push({
+        id: 'c'+Date.now(),
+        title,
+        statement: statement,
+        status: '初步核实',
+        time: formatDate(gameTime),
+        handler: handler,
+        result: '',
+        involved: cadreId
+    });
+    alert('✅ 案件已提交，将进入调查程序。');
+    closeModal();
+    renderCurrentPage();
+}
+
+function showCaseDetail(caseId) {
+    const c = appData.disciplineCases.find(item => item.id === caseId);
+    if (!c) return;
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>${c.title}</h2>
+        <div><strong>状态：</strong><span class="tag ${c.status==='初步核实'?'tag-blue':c.status==='立案审查'?'tag-red':'tag-gray'}">${c.status}</span></div>
+        <div><strong>时间：</strong>${c.time}</div>
+        <div><strong>承办单位：</strong>${c.handler}</div>
+        <div><strong>问题陈述：</strong><p style="background:#f8f9fa;padding:10px;border-radius:6px;">${c.statement || '无'}</p></div>
+        <div><strong>当前结果：</strong>${c.result || '未处理'}</div>
+        <hr/>
+        <h4>处理结果</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;">
+            <button class="btn btn-sm btn-outline" onclick="updateCaseResult('${caseId}','诫勉谈话')">诫勉谈话</button>
+            <button class="btn btn-sm btn-outline" onclick="updateCaseResult('${caseId}','立案审查')">立案审查</button>
+            <button class="btn btn-sm btn-outline" onclick="updateCaseResult('${caseId}','移送司法')">移送司法</button>
+            <button class="btn btn-sm btn-outline" onclick="updateCaseResult('${caseId}','了结')">了结</button>
+            <button class="btn btn-sm btn-outline" onclick="updateCaseResult('${caseId}','其他')">其他</button>
+        </div>
+        <div style="margin:10px 0;">
+            <label>自定义批示：</label>
+            <input id="customResultInput" class="btn btn-outline w-full" placeholder="输入处理决定">
+            <button class="btn btn-primary mt-16" onclick="updateCaseResultWithCustom('${caseId}')">提交批示</button>
+        </div>
+        <button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function updateCaseResult(caseId, result) {
+    const c = appData.disciplineCases.find(item => item.id === caseId);
+    if (!c) return;
+    c.result = result;
+    if (result === '立案审查') c.status = '立案审查';
+    else if (result === '了结') c.status = '已了结';
+    alert(`✅ 处理结果已更新：${result}`);
+    closeModal();
+    renderCurrentPage();
+}
+
+function updateCaseResultWithCustom(caseId) {
+    const input = document.getElementById('customResultInput');
+    if (!input) return;
+    const val = input.value.trim();
+    if (!val) return alert('请输入处理决定');
+    updateCaseResult(caseId, val);
+}
+
+// 突发事件
+function openEmergencyModal() {
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>新增突发事件</h2>
+        <div style="margin:10px 0;"><label>事件标题：</label><input id="emerTitle" class="btn btn-outline w-full"></div>
+        <div style="margin:10px 0;"><label>描述：</label><textarea id="emerDesc" class="btn btn-outline w-full" rows="3"></textarea></div>
+        <div style="margin:10px 0;">
+            <label>等级：</label>
+            <select id="emerLevel" class="btn btn-outline"><option value="一般">一般</option><option value="较大">较大</option><option value="重大">重大</option><option value="特别重大">特别重大</option></select>
+        </div>
+        <div style="margin:10px 0;">
+            <label>处置单位/人员：</label>
+            <input id="emerHandler" class="btn btn-outline w-full" placeholder="如：市应急局、市公安局">
+        </div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="addEmergency()">提交事件</button>
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function addEmergency() {
+    const title = document.getElementById('emerTitle').value.trim();
+    if (!title) return alert('请输入事件标题');
+    const desc = document.getElementById('emerDesc').value.trim();
+    const level = document.getElementById('emerLevel').value;
+    const handler = document.getElementById('emerHandler').value.trim();
+    appData.emergencyEvents.push({
+        id: 'e'+Date.now(),
+        title, description: desc || '无详细描述',
+        status: '待处理',
+        level: level,
+        time: formatDate(gameTime),
+        progress: '未开始',
+        handler: handler || '未指定',
+        result: ''
+    });
+    alert('✅ 突发事件已记录，请跟进处置。');
+    closeModal();
+    renderCurrentPage();
+}
+
+function handleEmergency(emId) {
+    const evt = appData.emergencyEvents.find(e => e.id === emId);
+    if (!evt) return;
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>处理突发事件：${evt.title}</h2>
+        <div><strong>描述：</strong>${evt.description}</div>
+        <div><strong>等级：</strong>${evt.level}</div>
+        <div><strong>当前进度：</strong>${evt.progress}</div>
+        <div><strong>处置单位：</strong>${evt.handler}</div>
+        <div style="margin:12px 0;">
+            <label>更新进度：</label>
+            <input id="emerProgress" class="btn btn-outline w-full" value="已采取初步措施">
+        </div>
+        <div style="margin:12px 0;">
+            <label>处理结果：</label>
+            <input id="emerResult" class="btn btn-outline w-full" placeholder="输入处理结果">
+        </div>
+        <div style="margin:12px 0;">
+            <label>是否问责：</label>
+            <select id="emerAccount" class="btn btn-outline">
+                <option value="否">否</option>
+                <option value="移交纪委调查">移交纪委调查</option>
+            </select>
+        </div>
+        <div class="flex mt-16">
+            <button class="btn btn-success" onclick="submitEmergencyHandle('${emId}')">提交处理</button>
+            <button class="btn btn-outline" onclick="closeModal()">取消</button>
+        </div>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function submitEmergencyHandle(emId) {
+    const evt = appData.emergencyEvents.find(e => e.id === emId);
+    if (!evt) return;
+    const progress = document.getElementById('emerProgress').value.trim() || '处理中';
+    const result = document.getElementById('emerResult').value.trim() || '待进一步处理';
+    const account = document.getElementById('emerAccount').value;
+    evt.progress = progress;
+    evt.result = result;
+    evt.status = result.includes('完成') ? '已处理' : '处理中';
+    if (account === '移交纪委调查') {
+        appData.disciplineCases.push({
+            id: 'c'+Date.now(),
+            title: `关于${evt.title}相关责任调查`,
+            statement: `因${evt.title}事件，移交纪委调查问责。`,
+            status: '初步核实',
+            time: formatDate(gameTime),
+            handler: '市纪委',
+            result: '',
+            involved: ''
+        });
+        alert('⚠️ 已移交纪委调查，将启动问责程序。');
+    }
+    alert('✅ 事件处理已更新。');
+    closeModal();
+    renderCurrentPage();
+}
+
+// 显示全部干部
+function showAllCadres() {
+    const modal = document.getElementById('modalBody');
+    let html = `<h2>全市干部档案 (${appData.cadres.length}人)</h2>
+        <div style="max-height:400px;overflow-y:auto;">
+        <table>
+            <tr><th>姓名</th><th>单位</th><th>职务</th><th>职级</th><th>年龄</th><th>操作</th></tr>`;
+    appData.cadres.forEach(c => {
+        const unit = c.单位Name || (c.区县Id ? getDist(c.区县Id)?.name : '市级');
+        html += `<tr>
+            <td>${c.name}</td>
+            <td>${unit}</td>
+            <td>${c.职务}</td>
+            <td>${c.职级}</td>
+            <td>${c.年龄}</td>
+            <td><button class="btn btn-sm btn-primary" onclick="showCadreDetail('${c.id}')">查看</button></td>
+        </tr>`;
+    });
+    html += `</table></div><button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>`;
+    modal.innerHTML = html;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+// 执政班底切换
+function toggleCabinetMember(cadreId) {
+    const idx = appData.cabinetMembers.indexOf(cadreId);
+    if (idx > -1) appData.cabinetMembers.splice(idx, 1);
+    else appData.cabinetMembers.push(cadreId);
+    renderCurrentPage();
+}
+
+// 更新玩家信息
+function updatePlayerInfo(name, 职务, 职级) {
+    const p = appData.player;
+    if (name) p.name = name;
+    if (职务) p.职务 = 职务;
+    if (职级) p.职级 = 职级;
+    document.getElementById('userTitle').textContent = p.name;
+    document.getElementById('userAvatar').textContent = p.name[0];
+    document.getElementById('userBadge').textContent = p.职务;
+    renderCurrentPage();
+}
+
+// ============================================================
+// 4. 渲染引擎
+// ============================================================
+let currentPage = 'dashboard';
+
+function navigate(page) {
+    currentPage = page;
+    document.querySelectorAll('.nav .item').forEach(el => {
+        el.classList.toggle('active', el.dataset.page === page);
+    });
+    renderCurrentPage();
+}
+
+function renderCurrentPage() {
+    const content = document.getElementById('appContent');
+    switch(currentPage) {
+        case 'dashboard': content.innerHTML = renderDashboard(); break;
+        case 'org': content.innerHTML = renderOrg(); break;
+        case 'personnel': content.innerHTML = renderPersonnel(); break;
+        case 'meetings': content.innerHTML = renderMeetings(); break;
+        case 'projects': content.innerHTML = renderProjects(); break;
+        case 'development': content.innerHTML = renderDevelopment(); break;
+        case 'cabinet': content.innerHTML = renderCabinet(); break;
+        case 'discipline': content.innerHTML = renderDiscipline(); break;
+        case 'emergency': content.innerHTML = renderEmergency(); break;
+        case 'settings': content.innerHTML = renderSettings(); break;
+        default: content.innerHTML = '<div class="card"><h2>页面建设中</h2></div>';
+    }
+    if(currentPage === 'development') setTimeout(renderCharts, 200);
+}
+
+// 首页
+function renderDashboard() {
+    const p = appData.player;
+    const pending = appData.meetingPending.length;
+    const projCount = appData.projects.length;
+    const avgProgress = projCount ? Math.round(appData.projects.reduce((s,p) => s+p.进度, 0)/projCount) : 0;
+    const ind = appData.cityIndicators;
+    const cabinetCount = appData.cabinetMembers.length;
+    return `
+        <div class="grid-4">
+            <div class="stat-card" onclick="showIndicatorDetail('GDP')">
+                <div class="label">GDP (亿元)</div>
+                <div class="value">${ind.GDP}</div>
+                <div class="trend">+3.2%</div>
+            </div>
+            <div class="stat-card" onclick="showIndicatorDetail('财政')">
+                <div class="label">财政收入 (亿元)</div>
+                <div class="value">${ind.财政}</div>
+                <div class="trend">+1.8%</div>
+            </div>
+            <div class="stat-card" onclick="showIndicatorDetail('就业率')">
+                <div class="label">就业率</div>
+                <div class="value">${ind.就业率}%</div>
+                <div class="trend">稳定</div>
+            </div>
+            <div class="stat-card" onclick="showIndicatorDetail('民生指数')">
+                <div class="label">民生指数</div>
+                <div class="value">${ind.民生指数}</div>
+                <div class="trend">+2</div>
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-user-circle"></i> 执政官信息</div>
+                <p><strong>${p.name}</strong> · ${p.职务} (${p.职级})</p>
+                <p>晋升积分: <span class="badge" style="background:#2980b9;">${random(60,90)}</span> / 100</p>
+                <p>执政班底: <span class="clickable" onclick="showCabinetMembers()">${cabinetCount} 人</span></p>
+                <div class="flex mt-16">
+                    <span class="tag tag-blue clickable" onclick="showPendingItems()">待审议: ${pending} 项</span>
+                    <span class="tag tag-green">项目平均进度: ${avgProgress}%</span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-bullhorn"></i> 快速入口</div>
+                <div class="grid-3">
+                    <button class="btn btn-primary" onclick="navigate('org')"><i class="fas fa-sitemap"></i> 组织人事</button>
+                    <button class="btn btn-danger" onclick="navigate('discipline')"><i class="fas fa-balance-scale"></i> 纪检监察</button>
+                    <button class="btn btn-warning" onclick="navigate('emergency')"><i class="fas fa-exclamation-triangle"></i> 突发事件</button>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-flag"></i> 全域格局（点击区县查看详情）</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                ${appData.districts.map(d => `<span class="tag tag-blue clickable" onclick="showDistrictDetail('${d.id}')">${d.name} (${d.定位})</span>`).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function showIndicatorDetail(type) {
+    alert(`当前${type}：${appData.cityIndicators[type]}，可通过推进项目和实施政策提升。`);
+}
+
+function showCabinetMembers() {
+    const members = appData.cabinetMembers.map(id => getCadre(id)).filter(Boolean);
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>执政班底 (${members.length}人)</h2>
+        ${members.map(c => `<div style="border-bottom:1px solid #ecf0f1;padding:6px 0;">${c.name} (${c.职务}) - 忠诚度${c.忠诚度}</div>`).join('')}
+        <button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+function showPendingItems() {
+    const pending = appData.meetingPending;
+    const modal = document.getElementById('modalBody');
+    modal.innerHTML = `
+        <h2>待审议事项 (${pending.length}项)</h2>
+        ${pending.map(m => `<div style="border-bottom:1px solid #ecf0f1;padding:6px 0;">${m.desc} (提交人：${m.proposer})</div>`).join('')}
+        <button class="btn btn-outline mt-16" onclick="closeModal()">关闭</button>
+    `;
+    document.getElementById('modalOverlay').classList.add('show');
+}
+
+// 组织架构
+function renderOrg() {
+    let html = `<div class="card"><div class="card-title"><i class="fas fa-sitemap"></i> 组织架构（点击部门/区县查看详情）</div>`;
+    html += `<h4>市委常委</h4><div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">`;
+    appData.cadres.filter(c => c.职务.includes('市委常委') || c.id === 'p1').forEach(c => {
+        html += `<span class="tag tag-gold clickable" onclick="showCadreDetail('${c.id}')">${c.name} (${c.职务})</span>`;
+    });
+    html += `</div>`;
+
+    html += `<h4>市级部门</h4>`;
+    appData.departments.forEach(d => {
+        html += `<div style="border:1px solid #ecf0f1;border-radius:8px;padding:10px;margin-bottom:8px;">`;
+        html += `<div style="font-weight:600;font-size:15px;cursor:pointer;" onclick="showDeptDetail('${d.id}')">
+            <i class="fas fa-chevron-right"></i> ${d.name} <span class="tag tag-gray">${d.领导[0]?.职级}</span>
+        </div>`;
+        html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">`;
+        d.领导.forEach(l => {
+            html += `<span class="tag tag-blue clickable" onclick="showCadreDetail('${l.id}')">${l.name} (${l.职务})</span>`;
+        });
+        html += `</div>`;
+        html += `<div style="font-size:12px;color:#7f8c8d;">科室数：${d.科室.length}个</div>`;
+        html += `</div>`;
+    });
+
+    html += `<h4>区县</h4>`;
+    appData.districts.forEach(d => {
+        html += `<div style="border:1px solid #ecf0f1;border-radius:8px;padding:10px;margin-bottom:8px;">`;
+        html += `<div style="font-weight:600;font-size:15px;cursor:pointer;" onclick="showDistrictDetail('${d.id}')">
+            <i class="fas fa-chevron-right"></i> ${d.name} <span class="tag tag-gray">${d.定位}</span>
+        </div>`;
+        html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">`;
+        d.领导.forEach(l => {
+            html += `<span class="tag tag-blue clickable" onclick="showCadreDetail('${l.id}')">${l.name} (${l.职务})</span>`;
+        });
+        html += `</div>`;
+        html += `</div>`;
+    });
+    html += `</div>`;
+    return html;
+}
+
+// 人事管理
+function renderPersonnel() {
+    let html = `
+        <div class="card flex-between">
+            <div class="card-title"><i class="fas fa-user-cog"></i> 人事管理</div>
+            <div class="flex">
+                <button class="btn btn-primary" onclick="openCadreAdjustModal()"><i class="fas fa-exchange-alt"></i> 干部任免调整</button>
+                <button class="btn btn-outline" onclick="showAllCadres()"><i class="fas fa-list"></i> 全部干部 (${appData.cadres.length}人)</button>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-clock"></i> 任免记录</div>
+            ${appData.appointmentRecords.length === 0 ? '<p>暂无记录</p>' : 
+                appData.appointmentRecords.slice().reverse().map(r => `
+                    <div style="border-bottom:1px solid #ecf0f1;padding:6px 0;">
+                        ${r.time} - ${r.name} 由 ${r.from} 任 ${r.to}（${r.proposer}提议）
+                    </div>
+                `).join('')
+            }
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-user-graduate"></i> 干部档案（部分）</div>
+            <table>
+                <tr><th>姓名</th><th>单位</th><th>职务</th><th>职级</th><th>年龄</th><th>操作</th></tr>
+                ${appData.cadres.slice(0,10).map(c => {
+                    const unit = c.单位Name || (c.区县Id ? getDist(c.区县Id)?.name : '市级');
+                    return `<tr>
+                        <td>${c.name}</td>
+                        <td>${unit}</td>
+                        <td>${c.职务}</td>
+                        <td>${c.职级}</td>
+                        <td>${c.年龄}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="showCadreDetail('${c.id}')">查看</button></td>
+                    </tr>`;
+                }).join('')}
+            </table>
+            <button class="btn btn-outline mt-16" onclick="showAllCadres()">查看全部 ${appData.cadres.length} 名干部</button>
+        </div>
+    `;
+    return html;
+}
+
+// 会议管理
+function renderMeetings() {
+    const pending = appData.meetingPending;
+    const history = appData.meetingHistory;
+    let html = `
+        <div class="card">
+            <div class="card-title"><i class="fas fa-gavel"></i> 会议管理</div>
+            <div class="flex">
+                <button class="btn btn-success" onclick="openMeetingModal()"><i class="fas fa-plus"></i> 召开会议</button>
+                <span class="tag tag-blue">待审议：${pending.length} 项</span>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-clock"></i> 待审议事项</div>
+            ${pending.length === 0 ? '<p>暂无待审议事项</p>' : pending.map(m => `
+                <div style="border-bottom:1px solid #ecf0f1;padding:6px 0;">${m.desc} (提议人：${m.proposer})</div>
+            `).join('')}
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-history"></i> 会议记录</div>
+            ${history.length === 0 ? '<p>暂无会议记录</p>' : history.slice().reverse().map(h => `
+                <div style="border-bottom:1px solid #ecf0f1;padding:10px 0;">
+                    <div><strong>${h.type || '未命名会议'}</strong> ${h.topic} (${h.time})</div>
+                    <div>议题：${h.items.join('；')}</div>
+                    <div>参会：${h.participants}</div>
+                    <div>列席：${h.列席单位}</div>
+                    <div>结果：<span class="tag ${h.result==='通过'?'tag-green':'tag-red'}">${h.result}</span></div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:12px;">
+                        ${h.votes.map(v => `<span class="tag ${v.vote==='赞成'?'tag-green':v.vote==='反对'?'tag-red':'tag-gray'}">${v.name} ${v.vote}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    return html;
+}
+
+// 项目管理
+function renderProjects() {
+    let html = `
+        <div class="card flex-between">
+            <div class="card-title"><i class="fas fa-project-diagram"></i> 项目管理</div>
+            <button class="btn btn-success" onclick="openAddProjectModal()"><i class="fas fa-plus"></i> 新增项目</button>
+        </div>
+        <div class="card">
+            <table>
+                <tr><th>项目名称</th><th>类型</th><th>区县</th><th>进度</th><th>状态</th><th>负责人</th><th>操作</th></tr>
+                ${appData.projects.map(p => {
+                    const leads = p.负责人Ids.map(id => getCadre(id)?.name).join(', ') || '未指定';
+                    return `<tr>
+                        <td><strong>${p.name}</strong></td>
+                        <td>${p.类型}</td>
+                        <td>${p.区县}</td>
+                        <td><div style="background:#ecf0f1;border-radius:10px;width:80px;height:6px;display:inline-block;"><div style="background:#2980b9;width:${p.进度}%;height:6px;border-radius:10px;"></div></div> ${p.进度}%</td>
+                        <td><span class="tag ${p.状态==='进行中'?'tag-green':p.状态==='已完工'?'tag-blue':'tag-red'}">${p.状态}</span></td>
+                        <td>${leads}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="showProjectDetail('${p.id}')">详情</button></td>
+                    </tr>`;
+                }).join('')}
+            </table>
+        </div>
+    `;
+    return html;
+}
+
+// 城市发展
+function renderDevelopment() {
+    let html = `
+        <div class="card"><div class="card-title"><i class="fas fa-chart-pie"></i> 全市发展概览</div>
+            <div class="grid-3">
+                <div><span class="label">GDP</span><div style="font-size:24px;font-weight:700;">${appData.cityIndicators.GDP} 亿</div></div>
+                <div><span class="label">财政收入</span><div style="font-size:24px;font-weight:700;">${appData.cityIndicators.财政} 亿</div></div>
+                <div><span class="label">民生指数</span><div style="font-size:24px;font-weight:700;">${appData.cityIndicators.民生指数}</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> 区县发展对比</div>
+            <div id="chartDistricts" style="height:300px;"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-list"></i> 区县详情（点击查看）</div>
+            ${appData.districts.map(d => `
+                <div style="display:flex;justify-content:space-between;border-bottom:1px solid #ecf0f1;padding:8px 0;cursor:pointer;" onclick="showDistrictDetail('${d.id}')">
+                    <span><strong>${d.name}</strong></span>
+                    <span>${d.定位}</span>
+                    <span class="tag tag-blue">GDP ${random(80,300)}亿</span>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    return html;
+}
+
+function renderCharts() {
+    const chart = echarts.init(document.getElementById('chartDistricts'));
+    const names = appData.districts.map(d => d.name);
+    const values = names.map(() => random(60, 280));
+    chart.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: names, axisLabel: { rotate: 30 } },
+        yAxis: { type: 'value', name: 'GDP (亿元)' },
+        series: [{ type: 'bar', data: values, itemStyle: { color: '#2c3e50' } }]
+    });
+    window.addEventListener('resize', () => chart.resize());
+}
+
+// 执政班底
+function renderCabinet() {
+    const allCadres = appData.cadres.filter(c => c.id !== appData.player.id);
+    const members = appData.cabinetMembers.map(id => getCadre(id)).filter(Boolean);
+    let html = `
+        <div class="card">
+            <div class="card-title"><i class="fas fa-users"></i> 执政班底 (${members.length}人)</div>
+            <div class="grid-2">
+                ${members.map(c => {
+                    const unit = c.单位Name || (c.区县Id ? getDist(c.区县Id)?.name : '市级');
+                    return `<div style="border:1px solid #ecf0f1;padding:12px;border-radius:8px;">
+                        <strong class="clickable" onclick="showCadreDetail('${c.id}')">${c.name}</strong> ${c.职务}
+                        <div>单位：${unit}</div>
+                        <div>关系：${c.关系等级} (${c.关系值}) | 忠诚度：${c.忠诚度}</div>
+                        <div>能力：行${c.能力.行政} 经${c.能力.经济} 协${c.能力.协调}</div>
+                        <button class="btn btn-danger btn-sm mt-16" onclick="toggleCabinetMember('${c.id}')">移除</button>
+                    </div>`;
+                }).join('')}
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-user-plus"></i> 全市干部（点击加入班底）</div>
+            <div class="check-list" style="max-height:300px;">
+                ${allCadres.map(c => {
+                    const unit = c.单位Name || (c.区县Id ? getDist(c.区县Id)?.name : '市级');
+                    return `<label style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f0f0f0;">
+                        <span class="clickable" onclick="showCadreDetail('${c.id}')">${c.name} (${c.职务}) - ${unit}</span>
+                        <button class="btn ${appData.cabinetMembers.includes(c.id)?'btn-danger':'btn-success'} btn-sm" onclick="toggleCabinetMember('${c.id}')">
+                            ${appData.cabinetMembers.includes(c.id)?'移除':'加入'}
+                        </button>
+                    </label>`;
+                }).join('')}
+            </div>
+        </div>
+    `;
+    return html;
+}
+
+// 纪检监察
+function renderDiscipline() {
+    const cases = appData.disciplineCases;
+    let html = `
+        <div class="card flex-between">
+            <div class="card-title"><i class="fas fa-balance-scale"></i> 纪检监察</div>
+            <button class="btn btn-primary" onclick="openAddCaseModal()"><i class="fas fa-plus"></i> 新立案</button>
+        </div>
+        <div class="card">
+            <table>
+                <tr><th>案件标题</th><th>状态</th><th>时间</th><th>承办单位</th><th>结果</th><th>操作</th></tr>
+                ${cases.map(c => `
+                    <tr>
+                        <td>${c.title}</td>
+                        <td><span class="tag ${c.status==='初步核实'?'tag-blue':c.status==='立案审查'?'tag-red':'tag-gray'}">${c.status}</span></td>
+                        <td>${c.time}</td>
+                        <td>${c.handler}</td>
+                        <td>${c.result || '未结'}</td>
+                        <td><button class="btn btn-sm btn-primary" onclick="showCaseDetail('${c.id}')">查看/处理</button></td>
+                    </tr>
+                `).join('')}
+            </table>
+        </div>
+    `;
+    return html;
+}
+
+// 突发事件
+function renderEmergency() {
+    const events = appData.emergencyEvents;
+    let html = `
+        <div class="card flex-between">
+            <div class="card-title"><i class="fas fa-exclamation-triangle"></i> 突发事件</div>
+            <button class="btn btn-danger" onclick="openEmergencyModal()"><i class="fas fa-plus"></i> 新增事件</button>
+        </div>
+        <div class="card">
+            <table>
+                <tr><th>标题</th><th>等级</th><th>状态</th><th>进度</th><th>处置单位</th><th>操作</th></tr>
+                ${events.map(e => `
+                    <tr>
+                        <td>${e.title}</td>
+                        <td><span class="tag ${e.level==='重大'||e.level==='特别重大'?'tag-red':'tag-blue'}">${e.level}</span></td>
+                        <td><span class="tag ${e.status==='已处理'?'tag-green':e.status==='处理中'?'tag-blue':'tag-gray'}">${e.status}</span></td>
+                        <td>${e.progress}</td>
+                        <td>${e.handler}</td>
+                        <td><button class="btn btn-sm btn-warning" onclick="handleEmergency('${e.id}')">处理</button></td>
+                    </tr>
+                `).join('')}
+            </table>
+        </div>
+    `;
+    return html;
+}
+
+// 设置
+function renderSettings() {
+    const p = appData.player;
+    return `
+        <div class="card">
+            <div class="card-title"><i class="fas fa-user-edit"></i> 玩家信息设置</div>
+            <div class="grid-2">
+                <div><label>姓名</label><input id="setName" class="btn btn-outline w-full" value="${p.name}"></div>
+                <div><label>职务</label><input id="setTitle" class="btn btn-outline w-full" value="${p.职务}"></div>
+                <div><label>职级</label>
+                    <select id="setLevel" class="btn btn-outline w-full">
+                        <option value="副部级" ${p.职级==='副部级'?'selected':''}>副部级</option>
+                        <option value="正厅级" ${p.职级==='正厅级'?'selected':''}>正厅级</option>
+                    </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;"><button class="btn btn-primary" onclick="saveSettings()">保存设置</button></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-save"></i> 游戏存档</div>
+            <p>数据自动保存在内存中，刷新页面将重置。未来可增加本地存储。</p>
+            <button class="btn btn-danger" onclick="if(confirm('重置所有数据？')){initData();renderCurrentPage();alert('已重置');}">重置游戏</button>
+        </div>
+    `;
+}
+
+function saveSettings() {
+    const name = document.getElementById('setName').value.trim();
+    const title = document.getElementById('setTitle').value.trim();
+    const level = document.getElementById('setLevel').value;
+    if (name) appData.player.name = name;
+    if (title) appData.player.职务 = title;
+    if (level) appData.player.职级 = level;
+    document.getElementById('userTitle').textContent = appData.player.name;
+    document.getElementById('userAvatar').textContent = appData.player.name[0];
+    document.getElementById('userBadge').textContent = appData.player.职务;
+    alert('✅ 设置已保存！');
+    renderCurrentPage();
+}
+
+// ============================================================
+// 辅助UI
+// ============================================================
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('show');
+}
+function toggleSidebar() {
+    document.querySelector('.sidebar').style.display = document.querySelector('.sidebar').style.display === 'none' ? 'flex' : 'none';
+}
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if(e.target === this) closeModal();
+});
+
+document.querySelectorAll('.nav .item').forEach(el => {
+    el.onclick = () => navigate(el.dataset.page);
+});
+
+// 启动
+navigate('dashboard');
+console.log('🏛️ 江州市城市治理模拟系统已启动！', appData);
+</script>
+</body>
+</html>
